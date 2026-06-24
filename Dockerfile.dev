@@ -1,0 +1,42 @@
+# Combined dev image — runs backend (tsx watch) + frontend (react-scripts start)
+# node:20-slim (Debian Slim) is required because devcontainer features use apt-get.
+FROM node:20-slim
+
+# Install system deps + Docker CLI (for docker-outside-of-docker via host socket mount)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      curl \
+      git \
+      ca-certificates \
+      gnupg \
+    && install -m 0755 -d /etc/apt/keyrings \
+    && curl -fsSL https://download.docker.com/linux/debian/gpg \
+       | gpg --dearmor -o /etc/apt/keyrings/docker.gpg \
+    && chmod a+r /etc/apt/keyrings/docker.gpg \
+    && echo \
+       "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
+        https://download.docker.com/linux/debian $(. /etc/os-release && echo $VERSION_CODENAME) stable" \
+       > /etc/apt/sources.list.d/docker.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends docker-ce-cli \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+# ── Root workspace (provides concurrently) ──────────────────────────────────
+COPY package.json package-lock.json* ./
+RUN npm install
+
+# ── Backend ─────────────────────────────────────────────────────────────────
+COPY backend/package.json backend/package-lock.json* ./backend/
+RUN cd backend && npm install
+
+# ── Frontend ─────────────────────────────────────────────────────────────────
+COPY frontend/package.json frontend/package-lock.json* ./frontend/
+RUN cd frontend && npm install
+
+# Source is mounted at runtime via volume — no COPY needed here.
+
+EXPOSE 3000 5000
+
+# Use the root dev:all script: concurrently runs both dev servers
+CMD ["npm", "run", "dev:all"]

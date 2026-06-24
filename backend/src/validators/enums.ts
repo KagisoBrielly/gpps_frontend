@@ -1,0 +1,37 @@
+export enum Role {
+    CUSTOMER = 'CUSTOMER',
+    ADMIN = 'ADMIN',
+    LIBRARIAN = 'LIBRARIAN',
+    MINISTRY_PUBLISHER = 'MINISTRY_PUBLISHER',
+    AUDITOR = 'AUDITOR'
+}
+
+export enum ProductType {
+    DIGITAL = 'DIGITAL',
+    PHYSICAL = 'PHYSICAL',
+    SUBSCRIPTION = 'SUBSCRIPTION',
+    GEOSPATIAL_DATA = 'GEOSPATIAL_DATA'
+}
+
+export enum ProductFormat {
+    PDF = 'PDF',
+    EBOOK = 'EBOOK',
+    SHAPEFILE = 'SHAPEFILE',
+    TIFF = 'TIFF',
+    HARDCOPY = 'HARDCOPY',
+    PHOTOGRAPH = 'PHOTOGRAPH'
+}
+
+export enum OrderStatus {
+    PENDING = 'PENDING',
+    PAID = 'PAID',
+    CANCELLED = 'CANCELLED',
+    PROCESSING = 'PROCESSING',
+    COMPLETED = 'COMPLETED'
+}
+
+export enum SubscriptionStatus {
+    ACTIVE = 'ACTIVE',
+    EXPIRED = 'EXPIRED',
+    PENDING_RENEWAL = 'PENDING_RENEWAL'
+}

@@ -1,0 +1,77 @@
+services:
+  # ── Infrastructure ─────────────────────────────────────────────────────────
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: bookstore
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../backend/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    restart: unless-stopped
+    ports:
+      - "8333:8333"
+      - "9333:9333"
+      - "8080:8080"
+    command: "server -dir=/data -s3 -s3.port=8333"
+    volumes:
+      - seaweedfs_data:/data
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  # ── Single app container (backend + frontend in dev mode) ──────────────────
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3000:3000"   # React dev server
+      - "5000:5000"   # Express/tsx backend
+    environment:
+      # Backend
+      DATABASE_URL: postgresql://postgres:password@db:5432/bookstore
+      PORT: 5000
+      CLIENT_URL: http://localhost:3000
+      CORS_ORIGIN: http://localhost:3000
+      BETTER_AUTH_URL: http://localhost:5000
+      GITHUB_CLIENT_ID: fake
+      GITHUB_CLIENT_SECRET: fake
+      AWS_REGION: us-east-1
+      S3_ENDPOINT: http://seaweedfs:8333
+      AWS_ACCESS_KEY_ID: some_access_key
+      AWS_SECRET_ACCESS_KEY: some_secret_key
+      NODE_ENV: development
+      # Frontend (CRA v5) — use WATCHPACK_POLLING instead of CHOKIDAR for
+      # better performance on Windows WSL2 bind-mounted volumes
+      WATCHPACK_POLLING: "true"
+      REACT_APP_API_URL: http://localhost:5000
+      # Allow CRA dev server to bind to all interfaces inside the container
+      HOST: "0.0.0.0"
+    volumes:
+      # Mount source for live-reload — node_modules stay inside the image
+      - ../:/workspace
+      - /workspace/node_modules
+      - /workspace/backend/node_modules
+      - /workspace/frontend/node_modules
+    depends_on:
+      - db
+      - seaweedfs
+
+volumes:
+  postgres_data:
+  seaweedfs_data:
